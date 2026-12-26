@@ -1,8 +1,9 @@
 //! `nabsctl demo-data`: load the Backend's synthetic seed into the installation's empty
 //! company through the owner APIs, and apply roles and users from an operator file.
 //!
-//! The demo has three companies of the same tenant (`demo_companies`): the German machine
-//! builder in the installation's own company, the English one and the bookstore in two more.
+//! The demo has four companies of the same tenant (`demo_companies`): the German machine
+//! builder in the installation's own company, the English one, the bookstore and the IT service
+//! provider in three more.
 //! A company whose profile this release's seed lacks is left out. The file's users get the
 //! same roles in every loaded company.
 //!
@@ -28,7 +29,8 @@ use uuid::Uuid;
 use crate::config::DeploymentConfig;
 
 use super::{
-    AccessCommand, DEMO_SECOND_ORGANIZATION, DEMO_THIRD_ORGANIZATION, Stack, StackError, access,
+    AccessCommand, DEMO_FOURTH_ORGANIZATION, DEMO_SECOND_ORGANIZATION, DEMO_THIRD_ORGANIZATION,
+    Stack, StackError, access,
     generate::{self, random_hex},
     run, start_profiles,
 };
@@ -48,11 +50,12 @@ const REALM_SETUP: &str = "infrastructure/identity/setup_realm.py";
 
 /// The demo companies: a profile of the Backend seed (tools/seed in core) and its company.
 /// The Workspace offers them in this order, the installation's own first.
-fn demo_companies(own: Uuid) -> [(&'static str, Uuid); 3] {
+fn demo_companies(own: Uuid) -> [(&'static str, Uuid); 4] {
     [
         ("machine-builder-de", own),
         ("machine-builder", DEMO_SECOND_ORGANIZATION),
         ("bookstore", DEMO_THIRD_ORGANIZATION),
+        ("it-services", DEMO_FOURTH_ORGANIZATION),
     ]
 }
 
@@ -812,6 +815,11 @@ mod tests {
         assert_eq!(
             others(json!({"companies": [first, third]})),
             [DEMO_THIRD_ORGANIZATION]
+        );
+        let fourth = json!({"profile": "it-services", "organization": DEMO_FOURTH_ORGANIZATION});
+        assert_eq!(
+            others(json!({"companies": [first, third, fourth]})),
+            [DEMO_THIRD_ORGANIZATION, DEMO_FOURTH_ORGANIZATION]
         );
         // The Workspace offers the companies in this order: the installation's own first.
         let generated = (0..64).map(|_| Company::generate().organization);

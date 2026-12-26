@@ -111,9 +111,9 @@ enum Command {
     /// Diagnostics reaches this agent on a socket in the stack directory. Runs until stopped.
     Agent,
     /// Load synthetic demo data (articles, partners, stock, open quotations) through the owner
-    /// APIs: the German machine builder into the empty installation's company, the English one
-    /// and a bookstore into two more companies; optionally apply roles and users from a file
-    /// (the users get their roles in all three companies).
+    /// APIs: the German machine builder into the empty installation's company, the English one,
+    /// a bookstore and an IT service provider into three more companies; optionally apply roles
+    /// and users from a file (the users get their roles in all four companies).
     DemoData {
         /// JSON file of roles and users to create, e.g. {"roles": [{"name": "Visitor", "areas":
         /// {"*": "all", "administration": "read"}}], "users": [{"email": "v@example.com",

@@ -34,8 +34,10 @@ pub use generate::ExpiringCertificate;
 /// the same tenant. It sorts after every generated organization (see `Company::generate`), so
 /// the Workspace offers the installation's company first.
 const DEMO_SECOND_ORGANIZATION: Uuid = uuid!("b7c41e2a-5d3f-4c8e-9a61-2f0d8e7c5b39");
-/// The demo's third company (the bookstore); it sorts last.
+/// The demo's third company (the bookstore); it sorts after the second.
 const DEMO_THIRD_ORGANIZATION: Uuid = uuid!("c4d9a3f6-1e27-4b85-b0c3-7a5e2d9f6b14");
+/// The demo's fourth company (the IT service provider); it sorts last.
+const DEMO_FOURTH_ORGANIZATION: Uuid = uuid!("e2f6b8d1-4a93-4c57-8d1e-6b0c3f7a9e25");
 const REALM: &str = "nabs";
 /// The Workspace UI accepts only this client ID.
 const CLIENT: &str = "nabs-workspace";

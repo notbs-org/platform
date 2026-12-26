@@ -179,12 +179,16 @@ fn init_writes_a_private_complete_stack_once() {
         serde_json::json!({"tenant": install.company.tenant, "organizations": [own]})
     );
     // The demo's other companies share the one configuration, once.
-    let others = [DEMO_SECOND_ORGANIZATION, DEMO_THIRD_ORGANIZATION];
+    let others = [
+        DEMO_SECOND_ORGANIZATION,
+        DEMO_THIRD_ORGANIZATION,
+        DEMO_FOURTH_ORGANIZATION,
+    ];
     assert!(generate::share_models(&dir, &others).unwrap());
     assert!(!generate::share_models(&dir, &others).unwrap());
     assert_eq!(
         models()["model"]["scope"]["organizations"],
-        serde_json::json!([own, others[0], others[1]])
+        serde_json::json!([own, others[0], others[1], others[2]])
     );
     // Without the provider again they go, once, and the file stays readable by the services.
     assert!(generate::model_settings(&dir, install.company, false).unwrap());

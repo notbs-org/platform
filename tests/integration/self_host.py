@@ -68,6 +68,7 @@ HOST = "nabs.localhost"
 COMPANY = {}
 DEMO_SECOND_ORGANIZATION = "b7c41e2a-5d3f-4c8e-9a61-2f0d8e7c5b39"
 DEMO_THIRD_ORGANIZATION = "c4d9a3f6-1e27-4b85-b0c3-7a5e2d9f6b14"
+DEMO_FOURTH_ORGANIZATION = "e2f6b8d1-4a93-4c57-8d1e-6b0c3f7a9e25"
 CLIENT = "nabs-workspace"
 # Counts objects per bucket with the Garage admin API from inside the private network.
 COUNT = """
@@ -824,23 +825,29 @@ def demo(nabsctl, root):
     if answer.get("kind") != "clarification" or answer.get("reason") != "model_disabled":
         raise RuntimeError(f"The assistant must be off without a provider: {json.dumps(answer)[:600]}")
     print("    Without a provider the assistant says it is off; no test model answers", flush=True)
-    # Three demo companies: the German and the English machine builder and the bookstore.
-    organizations = [COMPANY["organization"], DEMO_SECOND_ORGANIZATION, DEMO_THIRD_ORGANIZATION]
+    # The demo companies: the German and the English machine builder, the bookstore and, once the
+    # seed in the locked Master Data image has it, the IT service provider.
     companies = seed.get("companies", [])
+    demo_companies = [("machine-builder-de", COMPANY["organization"], "Musterwerk Maschinenbau GmbH"),
+                      ("machine-builder", DEMO_SECOND_ORGANIZATION, "Example Machine Works GmbH"),
+                      ("bookstore", DEMO_THIRD_ORGANIZATION, "Buchhandlung am Beispielplatz"),
+                      ("it-services", DEMO_FOURTH_ORGANIZATION, "Falkenwerk IT Services (Beispielfirma)")]
+    if len(companies) == 3:
+        demo_companies.pop()
+    organizations = [organization for _, organization, _ in demo_companies]
     if ([(company["profile"], company["organization"], company["state"]) for company in companies]
-            != [(profile, organization, "loaded") for profile, organization in zip(
-                ("machine-builder-de", "machine-builder", "bookstore"), organizations)]):
-        raise RuntimeError(f"Expected the three demo companies: {companies!r:.400}")
-    # The company switcher offers all three, the installation's first; the file's user has them.
-    eventually(lambda: len(call.ok(200, "GET", "/v1/session")["grants"]) == 3, 30)
+            != [(profile, organization, "loaded") for profile, organization, _ in demo_companies]):
+        raise RuntimeError(f"Expected the demo companies: {companies!r:.400}")
+    # The company switcher offers all of them, the installation's first; the file's user has them.
+    eventually(lambda: len(call.ok(200, "GET", "/v1/session")["grants"]) == len(organizations), 30)
     grants = call.ok(200, "GET", "/v1/session")["grants"]
     if [grant["organization_id"] for grant in grants] != organizations:
-        raise RuntimeError(f"Expected three demo companies, the installation's first: {grants!r:.400}")
+        raise RuntimeError(f"Expected the demo companies, the installation's first: {grants!r:.400}")
     names = [Api(site, token, organization).ok(200, "GET", "/v1/company-profile")["legal_name"]
              for organization in organizations]
-    if names != ["Musterwerk Maschinenbau GmbH", "Example Machine Works GmbH", "Buchhandlung am Beispielplatz"]:
+    if names != [name for _, _, name in demo_companies]:
         raise RuntimeError(f"Unexpected demo company names: {names!r}")
-    print(f"    demo companies: {names[0]} (default), {names[1]}, {names[2]}", flush=True)
+    print(f"    demo companies: {names[0]} (default), {', '.join(names[1:])}", flush=True)
     status, _, oidc = site.request("GET", "/demo-oidc.json")
     if status != 200 or json.loads(oidc).get("workspaceAttention") is not True:
         raise RuntimeError("The purchasing profile is missing Today")
@@ -889,7 +896,7 @@ def demo(nabsctl, root):
                                                timeout=1800))
     if again["state"] != "already_loaded" or again["users"][0]["outcome"] != "exists":
         raise RuntimeError(f"A second demo-data run must change nothing: {json.dumps(again)[:400]}")
-    # With a provider, the three companies share its models; the list and the month's cost survive a reset.
+    # With a provider, the companies share its models; the list and the month's cost survive a reset.
     choose_test_model(root)
     profiles = ["--profile", "sales", "--profile", "purchasing", "--profile", "inventory"]
     subprocess.run([*base, "up", *profiles], check=True, timeout=1800)
@@ -905,7 +912,7 @@ def demo(nabsctl, root):
     shared = json.loads(subprocess.check_output([*base, "demo-data"], timeout=1800))
     if not shared["models_shared"] or "model_disabled" in answers():
         raise RuntimeError(f"All demo companies must share the models: {answers()!r}")
-    print("    the three demo companies share one model configuration", flush=True)
+    print("    the demo companies share one model configuration", flush=True)
     print(f"(g) demo-data refused a used company, reset emptied it, the seed loaded {seed['articles']} articles, "
           f"stock and {seed['quotations_issued']} open quotations in {seed.get('seconds')} s; the file's user, the public demo "
           "account with a short password, signs in, works and only reads in Administration; a second run "
