@@ -907,7 +907,7 @@ def demo(nabsctl, root):
                 for organization in organizations]
 
     token, _ = sign_in(Site(root / "stack/tls/ca.pem"), "vera.visitor@example.com", password)
-    if answers()[1:] != ["model_disabled"] * 2:
+    if answers()[1:] != ["model_disabled"] * (len(organizations) - 1):
         raise RuntimeError(f"Only the installation's company may use the models before demo-data: {answers()!r}")
     shared = json.loads(subprocess.check_output([*base, "demo-data"], timeout=1800))
     if not shared["models_shared"] or "model_disabled" in answers():
