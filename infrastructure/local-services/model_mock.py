@@ -19,30 +19,34 @@ MODELS = {"fixture-assistant", "fixture-reasoning"}
 EMBEDDING_MODEL = "fixture-embedding"
 # Documents learns the vector size from the answers.
 DIMENSIONS = 1024
-MAX_BODY = 64 * 1024
+MAX_BODY = 256 * 1024
 FILLER = {"which", "what", "show", "find", "list", "have", "has", "with", "the", "for", "and", "any",
           "part", "parts", "article", "articles", "mention", "mentions", "their", "description", "about",
           "welche", "teile", "artikel", "haben", "zeige", "finde", "mit", "der", "die", "das", "und"}
 
 
-def reply(messages):
-    system = next((m["content"] for m in messages if m.get("role") == "system"), "")
-    question = messages[-1].get("content")
-    if "<tool_call>" not in system or not isinstance(question, str):
-        return json.dumps({"ok": True})
-    results = re.findall(r"<tool_response name=\"article_search\">\n(.*)\n</tool_response>", question)
-    if "article_search" not in system:
-        return "What do you mean?"
-    if not results:
+def said(text):
+    return {"role": "assistant", "content": text}
+
+
+def reply(messages, tools):
+    question = next((m["content"] for m in reversed(messages) if m.get("role") == "user"), None)
+    if not tools or not isinstance(question, str):
+        return said(json.dumps({"ok": True}))
+    if "article_search" not in {tool["function"]["name"] for tool in tools}:
+        return said("What do you mean?")
+    if messages[-1].get("role") != "tool":
         words = [w for w in re.findall(r"[\w-]{3,}", question) if w.lower() not in FILLER]
-        call = {"name": "article_search", "arguments": {"text": words[-1] if words else question.strip()}}
-        return f"<tool_call>{json.dumps(call)}</tool_call>"
-    data = json.loads(results[0]).get("data") or {}
+        arguments = json.dumps({"text": words[-1] if words else question.strip()})
+        return {"role": "assistant", "content": None, "tool_calls": [{
+            "id": "call00001", "type": "function",
+            "function": {"name": "article_search", "arguments": arguments}}]}
+    data = json.loads(messages[-1]["content"]).get("data") or {}
     matches = data.get("rows") or data.get("matches") or []
     if not matches:
-        return "The synthetic model found no matching Article."
+        return said("The synthetic model found no matching Article.")
     first = matches[0]
-    return f"Synthetic answer: {first.get('sku')} is {first.get('name')}."
+    return said(f"Synthetic answer: {first.get('sku')} is {first.get('name')}.")
 
 
 def vector(text):
@@ -105,13 +109,15 @@ class Mock(BaseHTTPRequestHandler):
             if model not in MODELS or not isinstance(messages, list) or not messages:
                 raise ValueError
             # About 2.5 bytes per token, like real tokenizers and the Registry's own estimate.
-            size = sum(len(str(m.get("content", "")).encode()) for m in messages)
+            tools = data.get("tools") or []
+            size = sum(len(str(m.get("content", "")).encode()) for m in messages) + (
+                len(json.dumps(tools).encode()) if tools else 0)
             input_tokens = -(-size * 2 // 5) + 12
-            content = reply(messages)
+            message = reply(messages, tools)
         except (AttributeError, KeyError, TypeError, ValueError):
             self.send(400, {"error": {"message": "Invalid fixture request"}})
             return
-        output_tokens = min(len(content.encode()), 512)
+        output_tokens = min(len(json.dumps(message).encode()), 512)
         self.send(200, {
             "id": "chatcmpl-fixture",
             "object": "chat.completion",
@@ -119,8 +125,8 @@ class Mock(BaseHTTPRequestHandler):
             "model": model,
             "choices": [{
                 "index": 0,
-                "message": {"role": "assistant", "content": content},
-                "finish_reason": "stop",
+                "message": message,
+                "finish_reason": "tool_calls" if "tool_calls" in message else "stop",
             }],
             "usage": {
                 "prompt_tokens": input_tokens,
