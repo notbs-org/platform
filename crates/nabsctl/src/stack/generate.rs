@@ -690,11 +690,28 @@ fn raise_old_defaults(model: &mut Value) {
     if model["calls_per_minute"] == 12 {
         model["calls_per_minute"] = 60.into();
     }
-    let old = json!({"limits": {"max_request_tokens": 36864, "session_token_limit": 262_144}});
-    if model["assistant"] != old {
+    // Each old value goes on its own: next to an edited limit the others are still the early ones.
+    let Some(limits) = model["assistant"]
+        .get_mut("limits")
+        .and_then(Value::as_object_mut)
+    else {
+        return;
+    };
+    let before = limits.len();
+    for (name, old) in [
+        ("max_request_tokens", 36864),
+        ("session_token_limit", 262_144),
+    ] {
+        if limits.get(name) == Some(&json!(old)) {
+            limits.remove(name);
+        }
+    }
+    if limits.len() == before {
         return;
     }
-    model["assistant"] = json!({});
+    if limits.is_empty() {
+        model["assistant"] = json!({});
+    }
     for profile in ["assistant", "reasoning"] {
         if let Some(context) = model["profiles"][profile]["openai"].get_mut("max_input_tokens")
             && *context == 8192

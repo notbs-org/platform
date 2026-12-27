@@ -162,6 +162,17 @@ fn init_writes_a_private_complete_stack_once() {
     fs::write(dir.join("workspace-models.json"), early.to_string()).unwrap();
     assert!(!generate::model_settings(&dir, install.company, true).unwrap());
     assert_eq!(models(), current);
+    // Next to a limit the operator set, the others still grow.
+    early["model"]["assistant"]["limits"]["model_calls_per_minute"] = Value::from(8);
+    fs::write(dir.join("workspace-models.json"), early.to_string()).unwrap();
+    assert!(!generate::model_settings(&dir, install.company, true).unwrap());
+    let grown = models();
+    assert_eq!(
+        grown["model"]["assistant"],
+        serde_json::json!({"limits": {"model_calls_per_minute": 8}})
+    );
+    assert_eq!(grown["model"]["profiles"], current["model"]["profiles"]);
+    fs::write(dir.join("workspace-models.json"), current.to_string()).unwrap();
     let mut edited = models();
     edited["model"]["calls_per_minute"] = Value::from(3);
     fs::write(dir.join("workspace-models.json"), edited.to_string()).unwrap();
