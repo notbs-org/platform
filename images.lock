@@ -4,18 +4,18 @@
 # fallback builds it (--build-from / --ui-from). Third-party images are pinned in
 # compose.yaml itself.
 #
-# Backend images: ghcr.io/notbs-org/runtime-NAME, one set from core 40c5bc9 (publish-runtime-images)
-master-data=ghcr.io/notbs-org/runtime-master-data:40c5bc97b12b8ec04fc76f12a24a1c3fc4dca64f@sha256:3ba51e8207e0ded0c954bfdb0e0d4a035d7a0e1540502d42041aa501d34862fd
-registry=ghcr.io/notbs-org/runtime-registry:40c5bc97b12b8ec04fc76f12a24a1c3fc4dca64f@sha256:6565f2068bcf776e73f6b43e74386c1a7b585ee31f507159da9432bfc3feb858
-documents=ghcr.io/notbs-org/runtime-documents:40c5bc97b12b8ec04fc76f12a24a1c3fc4dca64f@sha256:f2984f7e513549e766f0f70410e935e8003f45b60533b4411751f7346adb5ce5
-article-delivery=ghcr.io/notbs-org/runtime-article-delivery:40c5bc97b12b8ec04fc76f12a24a1c3fc4dca64f@sha256:d7be5ae5d053c0e5e1fb9e8ae926ac9e3702dc1ab5271be0af4cf94303b733ff
-sales=ghcr.io/notbs-org/runtime-sales:40c5bc97b12b8ec04fc76f12a24a1c3fc4dca64f@sha256:b1b95777dc4a6e4c6364f4161c560dccf2d4e2f3b187f43e1e4cba416c282228
-procurement=ghcr.io/notbs-org/runtime-procurement:40c5bc97b12b8ec04fc76f12a24a1c3fc4dca64f@sha256:4ab1ecf56a1ab911c0c6892121c2c37c1222cdec61be2fdc07bae8476020be53
-inventory=ghcr.io/notbs-org/runtime-inventory:40c5bc97b12b8ec04fc76f12a24a1c3fc4dca64f@sha256:ccefe33c617f9305d5fcf3bc80ec135cca687f7fa0627511b69af2a20c98924b
-manufacturing=ghcr.io/notbs-org/runtime-manufacturing:40c5bc97b12b8ec04fc76f12a24a1c3fc4dca64f@sha256:73b0c3f53ee4c8b49cc34e0f5ca4d15ce236f9eb48d0f6bbff2e69b5ac008026
-diagnostics=ghcr.io/notbs-org/runtime-diagnostics:40c5bc97b12b8ec04fc76f12a24a1c3fc4dca64f@sha256:7e07153fbfc91ef98be56e1743902044e49dabe0741cabe1658ea1f84273c6b0
-# Workspace UI: ghcr.io/notbs-org/workspace-ui from ui 4b60365 (publish-workspace-ui)
-ui=ghcr.io/notbs-org/workspace-ui:4b60365d1c37262b1fab79318f5e07d7388233bb@sha256:61dcc2462e7dbff3353c8a138dae44bc552b5e380f3dd5cc66bb0f7b477cfac1
+# Backend images: ghcr.io/notbs-org/runtime-NAME, one set from core bc51393 (publish-runtime-images)
+master-data=ghcr.io/notbs-org/runtime-master-data:bc513939423e3268e299c4a3de64e91918594730@sha256:8efd295c431fd0c4d9d227bcb0e8878fd3fda265a081ad11ea561027606d59c0
+registry=ghcr.io/notbs-org/runtime-registry:bc513939423e3268e299c4a3de64e91918594730@sha256:9dfa2aeb6495b52001b7c5ab13bb6bd541028f72214731b61774cb7395b0a51a
+documents=ghcr.io/notbs-org/runtime-documents:bc513939423e3268e299c4a3de64e91918594730@sha256:8944ef1e352efd4ac14f2d767e1e84593996689bfc796a818ac9836cc3f6a9fe
+article-delivery=ghcr.io/notbs-org/runtime-article-delivery:bc513939423e3268e299c4a3de64e91918594730@sha256:0ccd9e5048b918e708cecce791053a89ea54d224e3183178bd58656eb0d78c40
+sales=ghcr.io/notbs-org/runtime-sales:bc513939423e3268e299c4a3de64e91918594730@sha256:8ad99f4aae0aa8b9f97a7545ba406640a17a028e14a8883667132badb07af67c
+procurement=ghcr.io/notbs-org/runtime-procurement:bc513939423e3268e299c4a3de64e91918594730@sha256:fca013e62fd9836fa0a9013f0710e9f8b3e5108cea4919c7028d80e587521a2e
+inventory=ghcr.io/notbs-org/runtime-inventory:bc513939423e3268e299c4a3de64e91918594730@sha256:fb88c5c9a88bcf2d37b530453ffa7ebeaa106f5a715563bf38cf1cd31a6a58c4
+manufacturing=ghcr.io/notbs-org/runtime-manufacturing:bc513939423e3268e299c4a3de64e91918594730@sha256:65c9a1f1b836eb5cbeed9f458bea959a865be27971868522a6d29881301332ee
+diagnostics=ghcr.io/notbs-org/runtime-diagnostics:bc513939423e3268e299c4a3de64e91918594730@sha256:f80fbb3e8bf33dbf2f6f26e73e4c7fe8364996656d106b196bffae96d5db3633
+# Workspace UI: ghcr.io/notbs-org/workspace-ui from ui fc6875f (publish-workspace-ui)
+ui=ghcr.io/notbs-org/workspace-ui:fc6875fc1180f8f46deb0bc02f95401868a26019@sha256:7cea918e5eb3d79ec29587f572c3d01ba8f28a6579733bcbf37fc370169d7708
 # Keycloak 26.8.2 with the reviewed Guava patch, built by .github/workflows/preview-identity-image.yml.
 keycloak=ghcr.io/notbs-org/preview-keycloak:src-c5c063b781caa933@sha256:341249183013f4d163b63526afdee3e9e569352b3aa7ceafa18e6f171308ec5e
 # Init service of deploy/compose.yaml (Coolify, Portainer), built by .github/workflows/init-image.yml
