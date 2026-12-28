@@ -745,7 +745,8 @@ def finished_run(call):
                 "sku": build["sku"], "revision": build["product_revision"], "bom_version": detail["version"],
                 "warehouse_id": warehouse, "location_id": location, "unit": "EA",
                 "planned_output": "1", "good_output": "1", "unexplained_shortfall": "0",
-                "inputs": [{"sku": line["sku"], "revision": line.get("revision"), "quantity": str(line["pieces"])}
+                "inputs": [{"sku": line["sku"], "revision": line.get("revision"),
+                            "quantity": line["quantity"]["value"], "unit": line["unit"]}
                            for line in detail["lines"]]})
             posted, again = call.ok(201, "POST", posting), call.ok(200, "POST", posting)
             moved = {movement["sku"] for movement in posted["movements"]}
