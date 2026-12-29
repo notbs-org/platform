@@ -909,7 +909,7 @@ services:
   ui:
     security_opt:
     - no-new-privileges:true
-    image: ghcr.io/notbs-org/workspace-ui:4fe2b90ef72e5eb59016a0cc4c7925f5147ecdf5@sha256:43e3d81bdb49bc53fd157c4016a1ccc2b41d50b4f5930258735c7ca059e05d62
+    image: ghcr.io/notbs-org/workspace-ui:7f387ec0b7eeb1b68db36ba6c464397373c58a8d@sha256:6afddba63f5f548ec622481f2dfbbf526cd65771a88b5dc77fc23d9d5b09c48d
     restart: unless-stopped
     tmpfs:
     - /tmp:uid=101,gid=101,mode=0700
