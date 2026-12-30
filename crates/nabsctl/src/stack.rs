@@ -1196,6 +1196,8 @@ pub struct UpdateReport {
     /// Model settings in which the routes got their neutral names (once).
     pub renamed_model_routes: Vec<PathBuf>,
     pub changed_images: Vec<String>,
+    /// Why access is still paused: maintenance was on before, by hand or since a failed update.
+    pub access_paused: Option<String>,
     pub up: UpReport,
 }
 
@@ -1219,7 +1221,11 @@ pub fn update(root: &Path, platform: &Path, wait_timeout: u64) -> Result<UpdateR
     hold.finish(result.as_ref().err().map(
         |_| "Update failed. Check the installation. / Update fehlgeschlagen. Installation prüfen.",
     ))?;
-    result
+    let mut report = result?;
+    report.access_paused = maintenance::Maintenance::open(&stack)?
+        .status()?
+        .map(|hold| hold.notice.reason);
+    Ok(report)
 }
 
 fn apply_update(stack: &Stack, wait_timeout: u64) -> Result<UpdateReport, StackError> {
@@ -1260,6 +1266,7 @@ fn apply_update(stack: &Stack, wait_timeout: u64) -> Result<UpdateReport, StackE
         administrator_permissions_updated: refreshed.policy_updated,
         renamed_model_routes,
         changed_images,
+        access_paused: None,
         up,
     })
 }

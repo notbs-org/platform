@@ -550,9 +550,10 @@ fn run(
                 output,
                 &result,
                 format_args!(
-                    "Not Another Business System is updated to release {} and running at {}\nNew settings: {}\nAdministrator permissions {}\n{}{}{}Changed images: {}\n{}",
+                    "Not Another Business System is updated to release {} and running at {}\n{}New settings: {}\nAdministrator permissions {}\n{}{}{}Changed images: {}\n{}",
                     release_text(result.up.release.as_deref(), !result.up.built.is_empty()),
                     result.up.url,
+                    access_paused(result.access_paused.as_deref()),
                     list(result.added_settings.iter()),
                     if result.administrator_permissions_updated {
                         "updated"
@@ -1111,6 +1112,15 @@ fn assistant_off(switched_off: bool) -> &'static str {
     } else {
         ""
     }
+}
+
+/// What `update` prints when maintenance stays on, or nothing.
+fn access_paused(reason: Option<&str>) -> String {
+    reason.map_or_else(String::new, |reason| {
+        format!(
+            "Access is still paused: {reason}\nOnce everything works, reopen it with `nabsctl maintenance off`.\n"
+        )
+    })
 }
 
 /// One line per certificate to renew soon, or nothing.
