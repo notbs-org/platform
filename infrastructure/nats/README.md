@@ -4,13 +4,15 @@
 by [`../compose/article-nats.conf`](../compose/article-nats.conf). It has
 per-service password identities, subject ACLs, a private network and the
 `jetstream-data` volume; no port is published to the host and the HTTP monitor
-binds container loopback only. JetStream file storage is capped at 96 MB.
+binds container loopback only. JetStream file storage is capped at 1 GB,
+about 600,000 business events.
 
 `delivery-init` (`article-delivery init`) waits for JetStream health, creates
 missing streams and durables, and refuses drift in subject, retention or ack
 policy. Business event, business command, config event and critical
-diagnostic streams expire after 30, 7, 14 and 2 days, with byte caps and
-discard-new. Heartbeats and queries are not stored.
+diagnostic streams expire after 30, 7, 14 and 2 days, with discard-new. The
+business event stream may use all of the storage, the others have byte caps.
+Heartbeats and queries are not stored.
 
 One installation can serve several companies. The tenant is the scope token of
 every business subject (`v1.business.<tenant>.<domain>.event...`); each relay
