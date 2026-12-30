@@ -12,6 +12,7 @@ use std::{
         Arc,
         mpsc::{Receiver, Sender, channel},
     },
+    time::Instant,
 };
 
 use eframe::egui::{self, Align, CentralPanel, Frame, Layout, Margin, Panel, ScrollArea, Ui};
@@ -101,6 +102,8 @@ pub struct App {
     attempt: u64,
     connecting: Option<Address>,
     status: HashMap<Address, Status>,
+    /// When each server was last asked.
+    checked: HashMap<Address, Instant>,
     preparing_browser: bool,
     removing: Option<Address>,
     discovery: Arc<dyn Discovery>,
@@ -145,6 +148,7 @@ impl App {
             attempt: 0,
             connecting: None,
             status: HashMap::new(),
+            checked: HashMap::new(),
             preparing_browser: false,
             removing: None,
             discovery,

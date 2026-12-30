@@ -624,6 +624,7 @@ echo '{}'
         host.doctor(
             r#"{"code":"docker_missing","message":"","blocking":true},
                {"code":"docker_permission","message":"","blocking":true},
+               {"code":"curl_missing","message":"","blocking":true},
                {"code":"port_in_use","message":"","blocking":true,"port":443},
                {"code":"low_memory","message":"","blocking":false}"#,
         );
@@ -632,6 +633,7 @@ echo '{}'
         click(&mut window, "Install a new server");
         wait_for(&mut window, "Docker is missing");
         assert!(shows(&window, "usermod -aG docker"));
+        assert!(shows(&window, "sudo apt install curl"));
         assert!(shows(&window, "less than 8 GB"));
         assert!(!shows(&window, "Continue"));
 
@@ -715,6 +717,26 @@ echo '{}'
         click(&mut window, "Manage it here");
         wait_for(&mut window, "Running, all services are ready");
         assert!(host.calls().is_empty());
+    }
+
+    #[test]
+    fn a_maintenance_left_on_is_ended_with_a_click() {
+        let host = Host::new();
+        let mut window = host.install();
+        wait_for(&mut window, "Running, all services are ready");
+        assert!(!shows(&window, "End the maintenance"));
+        host.write(
+            "status.json",
+            &STATUS
+                .replace("CONDITION", "running")
+                .replace(r#""maintenance":false"#, r#""maintenance":true"#),
+        );
+        click(&mut window, "Look for updates");
+        wait_for(&mut window, "End the maintenance");
+        host.condition("running");
+        click(&mut window, "End the maintenance");
+        wait_for(&mut window, "Running, all services are ready");
+        assert_eq!(host.calls().last().unwrap(), "maintenance off");
     }
 
     #[test]

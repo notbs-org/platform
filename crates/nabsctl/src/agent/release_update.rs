@@ -19,7 +19,7 @@ use super::{Agent, Change, Operation, Reason, Record, record, unix_ms};
 use crate::{
     backup,
     docker::free_bytes,
-    release,
+    release, requirements,
     stack::{
         self, IMAGES, Selection, Stack, StackError,
         maintenance::{Step, Update},
@@ -202,6 +202,12 @@ impl Agent {
         if free_bytes(&stack.dir).is_none_or(|free| free < MIN_FREE_BYTES) {
             return Reason::InsufficientSpace;
         }
+        if !requirements::available("curl") {
+            eprintln!(
+                "nabsctl: curl is not installed; the update downloads the new nabsctl with it"
+            );
+            return Reason::HostUnavailable;
+        }
         let Ok(hold) = Update::begin(
             &stack,
             actor_id.to_string(),
@@ -211,11 +217,17 @@ impl Agent {
         };
         let mut reason = self.run_update(&stack, wanted, &hold);
         let failure = match reason {
-            Reason::UpdateVerified => None,
-            Reason::RolledBack => Some("Update rolled back. / Update zurückgesetzt."),
+            // The previous release runs and has passed its health check.
+            Reason::UpdateVerified | Reason::RolledBack => None,
             Reason::RecoveryRequired => Some(
                 "Update failed. Recovery required. / Update fehlgeschlagen. Wiederherstellung erforderlich.",
             ),
+            // Nothing was changed. The services run again unless the backup could not start them.
+            _ if stack::health(&self.root, &stack.platform)
+                .is_ok_and(|health| health.condition == stack::Condition::Running) =>
+            {
+                None
+            }
             _ => Some(
                 "Update stopped during preparation. / Update bei der Vorbereitung abgebrochen.",
             ),

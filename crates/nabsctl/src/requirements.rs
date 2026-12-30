@@ -57,10 +57,16 @@ pub fn check(port: u16) -> Report {
     if let Err(error) = &docker {
         problems.push(docker_problem(error, daemon_refuses_this_user()));
     }
-    if !git_available() {
+    if !available("git") {
         problems.push(blocking(
             "git_missing",
             "Git is not installed; nabsctl fetches releases with it".into(),
+        ));
+    }
+    if !available("curl") {
+        problems.push(blocking(
+            "curl_missing",
+            "curl is not installed; updates download the new nabsctl with it".into(),
         ));
     }
     let listening: String = ["/proc/net/tcp", "/proc/net/tcp6"]
@@ -129,8 +135,8 @@ fn daemon_refuses_this_user() -> bool {
         .is_err_and(|error| error.kind() == io::ErrorKind::PermissionDenied)
 }
 
-fn git_available() -> bool {
-    Command::new("git")
+pub(crate) fn available(program: &str) -> bool {
+    Command::new(program)
         .arg("--version")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
