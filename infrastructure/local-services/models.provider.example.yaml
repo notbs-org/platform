@@ -1,11 +1,14 @@
 # Copy outside Git, set your OpenAI-compatible provider and model IDs, then point
 # NABS_MODEL_GATEWAY_CONFIG at the copy (see docs/operations.md). The key is read from
 # NABS_MODEL_PROVIDER_KEY_FILE; never put it in this file.
-# Set matching prices in .nabs/stack/workspace-models.json ("cost").
+# Set your provider's prices here, in EUR per token (0.0000001 is 0.10 EUR per million), and
+# the same ones in .nabs/stack/workspace-models.json ("cost"): both budgets count with them.
 model_list:
   - model_name: assistant
     litellm_params:
       model: openai/REPLACE-assistant-model-id
+      input_cost_per_token: 0.0000001
+      output_cost_per_token: 0.0000003
       api_base: https://inference.example.invalid/v1
       api_key: os.environ/MODEL_PROVIDER_API_KEY
       timeout: 30
@@ -17,6 +20,8 @@ model_list:
   - model_name: reasoning
     litellm_params:
       model: openai/REPLACE-reasoning-model-id
+      input_cost_per_token: 0.00000015
+      output_cost_per_token: 0.00000065
       api_base: https://inference.example.invalid/v1
       api_key: os.environ/MODEL_PROVIDER_API_KEY
       timeout: 30
@@ -30,6 +35,8 @@ model_list:
   - model_name: fast
     litellm_params:
       model: openai/REPLACE-fast-model-id
+      input_cost_per_token: 0.0000001
+      output_cost_per_token: 0.0000003
       api_base: https://inference.example.invalid/v1
       api_key: os.environ/MODEL_PROVIDER_API_KEY
       timeout: 15
@@ -43,6 +50,7 @@ model_list:
   - model_name: embedding
     litellm_params:
       model: openai/REPLACE-embedding-model-id
+      input_cost_per_token: 0.00000002
       api_base: https://inference.example.invalid/v1
       api_key: os.environ/MODEL_PROVIDER_API_KEY
       timeout: 15
@@ -55,6 +63,12 @@ router_settings:
   num_retries: 0
   fallbacks: []
   disable_cooldowns: true
+  # Every call of the installation counts, also mail and search. The gateway counts in memory:
+  # a restart begins at 0, while the assistant's own count in Registry stays.
+  provider_budget_config:
+    openai:
+      budget_limit: os.environ/NABS_MODEL_MONTHLY_BUDGET_EUR
+      time_period: 1mo
 
 litellm_settings:
   telemetry: false

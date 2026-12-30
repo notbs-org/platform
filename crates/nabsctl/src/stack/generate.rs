@@ -684,6 +684,55 @@ pub(super) fn model_settings(
     Ok(removed)
 }
 
+/// The one monthly limit for the models: `NABS_MODEL_MONTHLY_BUDGET_EUR` in compose.env goes
+/// into the Workspace settings, which Registry reads; without it the settings keep theirs.
+pub(super) fn model_budget(dir: &Path, env: &str) -> Result<(), StackError> {
+    let Some(value) = super::env_value(env, BUDGET).filter(|value| !value.is_empty()) else {
+        return Ok(());
+    };
+    let limit = micro_eur(value).ok_or_else(|| {
+        StackError::Refused(format!(
+            "{BUDGET} in compose.env must be an amount in EUR above 0, such as 50 or 12.50, not {value}"
+        ))
+    })?;
+    let mut config = read_models(dir)?;
+    let Some(budget) = config
+        .get_mut("model")
+        .and_then(|model| model.get_mut("budget"))
+        .and_then(Value::as_object_mut)
+    else {
+        return Ok(());
+    };
+    if budget.get("monthly_limit_micro_eur") != Some(&json!(limit)) {
+        budget.insert("monthly_limit_micro_eur".to_owned(), json!(limit));
+        write_models(dir, &config)?;
+    }
+    Ok(())
+}
+
+/// The monthly limit of the Workspace settings in EUR, for the model gateway.
+pub(super) fn model_budget_eur(dir: &Path) -> Option<String> {
+    let limit =
+        read_models(dir).ok()?.get("model")?["budget"]["monthly_limit_micro_eur"].as_u64()?;
+    Some(format!("{}.{:06}", limit / 1_000_000, limit % 1_000_000))
+}
+
+pub(super) const BUDGET: &str = "NABS_MODEL_MONTHLY_BUDGET_EUR";
+
+fn micro_eur(value: &str) -> Option<u64> {
+    let (whole, cents) = value.split_once('.').unwrap_or((value, "0"));
+    let digits = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
+    if !digits(whole) || !digits(cents) || cents.len() > 6 {
+        return None;
+    }
+    let whole: u64 = whole.parse().ok()?;
+    let cents: u64 = format!("{cents:0<6}").parse().ok()?;
+    whole
+        .checked_mul(1_000_000)?
+        .checked_add(cents)
+        .filter(|limit| *limit > 0)
+}
+
 /// Early files kept the assistant so small that a question with several reads ran out of room.
 /// Values the operator changed stay.
 fn raise_old_defaults(model: &mut Value) {

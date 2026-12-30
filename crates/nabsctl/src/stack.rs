@@ -825,6 +825,10 @@ impl Stack {
         // Recreate Registry when its model settings change.
         let models = fs::read(self.dir.join("workspace-models.json")).unwrap_or_default();
         command.env("NABS_MODELS_REVISION", hex::encode(Sha256::digest(models)));
+        // The gateway stops at the limit Registry has.
+        if let Some(limit) = generate::model_budget_eur(&self.dir) {
+            command.env(generate::BUDGET, limit);
+        }
         let (env, provider) = self.model_provider();
         for (name, path) in model_features(&env, provider.as_deref()) {
             command.env(name, path);
@@ -1017,6 +1021,7 @@ fn start(stack: &Stack, options: &UpOptions, recreate: bool) -> Result<UpReport,
     let model = !model_profiles(&env, provider.as_deref()).is_empty();
     let assistant_switched_off =
         generate::model_settings(&stack.dir, stack.install.company, model)?;
+    generate::model_budget(&stack.dir, &env)?;
     let lock = stack.lock()?;
     let backend = options
         .backend

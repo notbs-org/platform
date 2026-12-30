@@ -150,6 +150,29 @@ fn init_writes_a_private_complete_stack_once() {
     // A provider brings the model settings; edits stay.
     assert!(!generate::model_settings(&dir, install.company, true).unwrap());
     assert_eq!(models()["model"]["routes"]["assistant"], "assistant");
+    // One setting limits the month for Registry and the gateway; without it the file's stays.
+    let limit = || generate::model_budget_eur(&dir).unwrap();
+    assert_eq!(limit(), "20.000000");
+    for (env, expected) in [
+        ("NABS_MODEL_MONTHLY_BUDGET_EUR=50\n", "50.000000"),
+        ("NABS_MODEL_MONTHLY_BUDGET_EUR=12.50\n", "12.500000"),
+        ("NABS_MODEL_MONTHLY_BUDGET_EUR=\n", "12.500000"),
+        ("", "12.500000"),
+        ("NABS_MODEL_MONTHLY_BUDGET_EUR=20\n", "20.000000"),
+    ] {
+        generate::model_budget(&dir, env).unwrap();
+        assert_eq!(limit(), expected, "{env}");
+    }
+    for wrong in ["0", "-1", "12,50", "20 EUR", "1.", "0.0000001"] {
+        let env = format!("NABS_MODEL_MONTHLY_BUDGET_EUR={wrong}\n");
+        assert!(
+            matches!(
+                generate::model_budget(&dir, &env),
+                Err(StackError::Refused(_))
+            ),
+            "{wrong}"
+        );
+    }
     // The defaults of an early file grow; an edited value stays.
     let current = models();
     let mut early = current.clone();

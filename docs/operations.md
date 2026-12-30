@@ -151,12 +151,19 @@ gets its stored vectors rebuilt in the background. `nabsctl update` renames the 
 in your copy and in the stack directory, and says so.
 
 `model.scope` in `workspace-models.json` names the tenant and, in `organizations`, the companies
-that may use the models. All of them share the routes, the limits and the monthly budget
-(`model.budget.monthly_limit_micro_eur`, 20 EUR by default); data, permissions and conversations
+that may use the models. All of them share the routes, the limits and the monthly budget;
+data, permissions and conversations
 stay separate per company, and a company that is not listed has no assistant. Add a company's ID
-and run `nabsctl up` to release it. The budget covers the `assistant`, `reasoning` and `fast`
-routes that Registry calls. Mail analysis has its own monthly token limit and search embeddings
-have none, so set a limit at your provider or gateway for them.
+and run `nabsctl up` to release it.
+
+`NABS_MODEL_MONTHLY_BUDGET_EUR` in `compose.env` is the monthly budget in EUR, such as `50` or
+`12.50`. After changing it run `nabsctl up`. It limits two places: Registry counts what the
+assistant spends (`model.budget.monthly_limit_micro_eur` in `workspace-models.json`, 20 EUR
+until you set another), and the gateway counts every call, also mail analysis and search. For
+the gateway your copy needs `provider_budget_config` and prices per token as in the example;
+copies from earlier releases do not have them yet. The gateway counts in memory and starts at 0
+after a restart; Registry's count stays. If a relay or your provider has a limit of its own,
+raise that too. A public demo has no lower limit of its own.
 
 Each model profile in `workspace-models.json` declares the input it accepts as
 `openai.max_input_tokens`; the assistant sizes every prompt from it (about 2.5 bytes per

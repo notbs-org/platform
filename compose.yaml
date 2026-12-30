@@ -499,6 +499,8 @@ services:
       LITELLM_MODE: PRODUCTION
       LITELLM_LOCAL_MODEL_COST_MAP: "True"
       LITELLM_TELEMETRY: "False"
+      # Monthly limit in EUR; nabsctl sets it to the one Registry has.
+      NABS_MODEL_MONTHLY_BUDGET_EUR: ${NABS_MODEL_MONTHLY_BUDGET_EUR:-20}
       PYTHONDONTWRITEBYTECODE: "1"
     volumes:
       - ${NABS_MODEL_GATEWAY_CONFIG:-./infrastructure/local-services/models.mock.yaml}:/etc/nabs/models.yaml:ro

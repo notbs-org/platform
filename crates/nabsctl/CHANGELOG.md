@@ -9,6 +9,11 @@ Documentation-only changes do not require a bump. Existing compatibility and
 release approvals still apply; a version bump does not create a tag or publish
 an artifact. See the [component versioning decision][policy].
 
+## 0.9.0
+
+- `NABS_MODEL_MONTHLY_BUDGET_EUR` in `compose.env` sets the monthly model budget for Registry
+  and the model gateway at once. Without it the limit in `workspace-models.json` stays.
+
 ## 0.8.0
 
 - Add what the desktop launcher needs, also useful by hand: `doctor --new-installation`
