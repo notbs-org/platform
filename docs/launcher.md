@@ -10,7 +10,7 @@ server, or try the [demo](https://demo.notbs.org). It speaks English and German.
 
 ## Install a server
 
-The server runs on Linux on an Intel or AMD processor (x86-64) with Docker Engine 24, Compose 2.22 and Git; 8 GB of
+The server runs on Linux on an Intel or AMD processor (x86-64) with Docker Engine 24, Compose 2.22, Git and curl; 8 GB of
 memory and 20 GB of free disk space are recommended. The wizard
 
 1. checks the computer and says what to do when something is missing. It installs and changes

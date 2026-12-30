@@ -289,8 +289,9 @@ Confirming a release automatically pauses access before the backup. No extra swi
 or message is needed. A direct `nabsctl update` also pauses access. A healthy update
 reopens access unless maintenance was already on. Meanwhile the maintenance page shows the
 steps and which services wait, start or are ready, and opens the application at the end;
-`/maintenance-progress.json` returns the same without sign-in. After failure or rollback, check
-`nabsctl maintenance status` and service health before `nabsctl maintenance off`.
+`/maintenance-progress.json` returns the same without sign-in. A release update that was rolled back
+also reopens access once the previous release is healthy. If the services are not healthy, access stays
+paused: check `nabsctl status --services`, then run `nabsctl maintenance off`.
 System can briefly lose its connection when its own services restart.
 
 When platform `main` has a newer release (the agent looks every ten minutes), the admin panel

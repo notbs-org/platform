@@ -250,6 +250,8 @@ fn tls_failure(error: &rustls::Error) -> NetworkError {
             C::NotValidForName | C::NotValidForNameContext { .. } => NetworkError::WrongName,
             _ => NetworkError::BadCertificate,
         },
+        // Our server ends the handshake when asked for a name it does not have, such as its IP.
+        rustls::Error::AlertReceived(_) => NetworkError::WrongName,
         _ => NetworkError::NotNabs,
     }
 }

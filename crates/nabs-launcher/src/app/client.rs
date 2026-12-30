@@ -1,8 +1,10 @@
 //! First start, connecting to a server and opening it.
 
+use std::time::Instant;
+
 use eframe::egui::{self, Align, Key, Layout, TextEdit, Ui};
 
-use super::{App, DEMO, Event, Notice, Page, Status};
+use super::{App, DEMO, Event, Notice, Page, Status, server::REFRESH};
 use crate::{
     address::{Address, AddressError},
     certificate::Certificate,
@@ -231,12 +233,20 @@ impl App {
 
     /// Ask a saved server how it is.
     pub(super) fn check(&mut self, ctx: &egui::Context, address: &Address) {
+        if self.config.server(address).is_some() {
+            self.status.insert(address.clone(), Status::Checking);
+        }
+        self.check_quietly(ctx, address);
+    }
+
+    /// The last answer stays on screen until the new one is there.
+    fn check_quietly(&mut self, ctx: &egui::Context, address: &Address) {
         let Some(server) = self.config.server(address) else {
             return;
         };
         let certificate = self.saved_certificate(server);
         let here = self.config.is_local(address);
-        self.status.insert(address.clone(), Status::Checking);
+        self.checked.insert(address.clone(), Instant::now());
         let (network, address) = (self.network.clone(), address.clone());
         self.work(ctx, move || {
             let result = network.check(&address, certificate.as_ref(), here);
@@ -318,6 +328,14 @@ impl App {
     }
 
     fn show_status(&mut self, ui: &mut Ui, address: &Address) {
+        if self
+            .checked
+            .get(address)
+            .is_some_and(|checked| checked.elapsed() > REFRESH)
+        {
+            self.check_quietly(ui.ctx(), address);
+        }
+        ui.ctx().request_repaint_after(REFRESH);
         let status = self
             .status
             .get(address)
@@ -455,6 +473,7 @@ impl App {
 
     pub(super) fn browser_prepared(&mut self, address: &Address, outcome: BrowserSetup) {
         self.preparing_browser = false;
+        self.scroll_up = true;
         let (tone, text) = match outcome {
             BrowserSetup::Done => (Tone::Good, Text::BrowserDone),
             BrowserSetup::NoTool => (Tone::Warning, Text::BrowserNoTool),

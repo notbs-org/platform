@@ -293,7 +293,12 @@ fn a_host_is_checked_without_a_deployment_and_nothing_is_created() {
         .iter()
         .map(|problem| problem["code"].as_str().unwrap())
         .collect();
-    for code in ["docker_missing", "git_missing", "port_in_use"] {
+    for code in [
+        "docker_missing",
+        "git_missing",
+        "curl_missing",
+        "port_in_use",
+    ] {
         assert!(codes.contains(&code), "{codes:?}");
     }
     assert!(!root.exists());

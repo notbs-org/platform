@@ -27,7 +27,7 @@ use crate::{
 };
 
 /// How often the pages ask how the services are.
-const REFRESH: Duration = Duration::from_secs(10);
+pub(super) const REFRESH: Duration = Duration::from_secs(10);
 /// nabsctl always publishes the sign-in administration here, for this computer only.
 const ADMIN_PORT: u16 = 8444;
 const DOCKER_GUIDE: &str = "https://docs.docker.com/engine/install/";
@@ -70,6 +70,8 @@ pub(super) enum Job {
     VerifyBackup,
     CheckUpdates,
     Update,
+    /// End the maintenance.
+    Reopen,
 }
 
 /// The server's page.
@@ -98,7 +100,8 @@ pub(super) enum ServerEvent {
     Installed(Result<Certificate, (Failure, String)>),
     /// An existing installation the person wants to manage here.
     Adopted(Result<(LocalServer, Option<Certificate>), Failure>),
-    Status(Result<(Nabsctl, ServerStatus), Failure>),
+    /// Also whether this computer finds the server's name.
+    Status(Result<(Nabsctl, ServerStatus), Failure>, bool),
     Done(Job, Result<Option<Release>, Failure>),
 }
 
@@ -308,6 +311,7 @@ impl App {
                 (Text::NeedDaemon, Some("sudo systemctl enable --now docker"))
             }
             "git_missing" => (Text::NeedGit, Some("sudo apt install git")),
+            "curl_missing" => (Text::NeedCurl, Some("sudo apt install curl")),
             "port_in_use" if problem.port == Some(ADMIN_PORT) => (Text::NeedAdminPort, None),
             "port_in_use" => (Text::NeedPort, None),
             "low_memory" => (Text::LowMemory, None),
@@ -554,7 +558,14 @@ impl App {
         );
         match announced {
             true => self.notify(Tone::Good, self.text(Text::Installed).to_owned()),
-            false => self.notify(Tone::Warning, self.text(Text::AnnounceFailed).to_owned()),
+            false => self.notify(
+                Tone::Warning,
+                format!(
+                    "{} {}",
+                    self.text(Text::Installed),
+                    self.text(Text::AnnounceFailed)
+                ),
+            ),
         }
     }
 
@@ -601,6 +612,8 @@ impl App {
         self.management.asking = true;
         self.management.asked = Some(Instant::now());
         let (workshop, directory) = (self.workshop.clone(), local.directory.clone());
+        let address = local.address.clone();
+        let name_known = self.management.name_known;
         let known = self
             .management
             .nabsctl
@@ -613,7 +626,8 @@ impl App {
                     let status = server::read(nabsctl.ask(&["status", "--services"])?)?;
                     Ok((nabsctl, status))
                 });
-            Event::Server(ServerEvent::Status(status))
+            let name_known = name_known || network::resolves(&address);
+            Event::Server(ServerEvent::Status(status, name_known))
         });
     }
 
@@ -699,8 +713,9 @@ impl App {
             ServerEvent::Adopted(Err(failure)) => {
                 self.notify(Tone::Problem, self.text(failure_text(&failure)).to_owned());
             }
-            ServerEvent::Status(result) => {
+            ServerEvent::Status(result, name_known) => {
                 self.management.asking = false;
+                self.management.name_known = name_known;
                 match result {
                     Ok((nabsctl, status)) => {
                         self.management.nabsctl = Some(nabsctl);
@@ -868,6 +883,13 @@ impl App {
             }
             None => {}
         });
+        if maintenance && condition == Some(Condition::Running) {
+            ui.add_space(6.0);
+            theme::muted(ui, self.text(Text::ReopenHint));
+            if ui.button(self.text(Text::Reopen)).clicked() {
+                self.start_job(ui.ctx(), Job::Reopen);
+            }
+        }
     }
 
     fn ago(&self, minutes: i64) -> String {
@@ -1199,6 +1221,7 @@ fn run_job(
         Job::Start => run(&["start"]),
         Job::Stop => run(&["down"]),
         Job::Restart => run(&["down"]).and_then(|()| run(&["start"])),
+        Job::Reopen => run(&["maintenance", "off"]),
         Job::Backup => run(&["backup", "create"]),
         Job::Update => run(&["release", "install"]),
         Job::VerifyBackup | Job::CheckUpdates => {

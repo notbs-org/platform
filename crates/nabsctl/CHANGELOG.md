@@ -9,6 +9,13 @@ Documentation-only changes do not require a bump. Existing compatibility and
 release approvals still apply; a version bump does not create a tag or publish
 an artifact. See the [component versioning decision][policy].
 
+## 0.9.1
+
+- A release update that was rolled back, or stopped before it changed anything, reopens access
+  as soon as the services are healthy. It used to stay in maintenance until somebody ran
+  `nabsctl maintenance off`. A hold set by hand stays.
+- An update without `curl` does not start; `doctor --new-installation` asks for it.
+
 ## 0.9.0
 
 - `NABS_MODEL_MONTHLY_BUDGET_EUR` in `compose.env` sets the monthly model budget for Registry

@@ -100,6 +100,7 @@ texts! {
     NeedPermission: "Your account may not use Docker yet. Add it to the group “docker”, then sign out and in again. Members of this group can control the whole computer.",
         "Dein Konto darf Docker noch nicht benutzen. Nimm es in die Gruppe „docker“ auf, dann melde dich ab und wieder an. Mitglieder dieser Gruppe können den ganzen Computer steuern.";
     NeedGit: "Git is missing. Install it:", "Git fehlt. Installiere es:";
+    NeedCurl: "curl is missing. Install it:", "curl fehlt. Installiere es:";
     NeedPort: "Another program already uses port {}. Close it, or keep the other port that the advanced settings now suggest.",
         "Ein anderes Programm benutzt schon den Port {}. Beende es, oder lass den anderen Port stehen, den die erweiterten Einstellungen dann vorschlagen.";
     NeedAdminPort: "Another program already uses port {}, which the server needs. Close that program.",
@@ -287,6 +288,9 @@ texts! {
     StatusChecking: "Checking …", "Wird geprüft …";
     StatusOnline: "Ready", "Bereit";
     StatusMaintenance: "Under maintenance", "Wird gerade gewartet";
+    Reopen: "End the maintenance", "Wartung beenden";
+    ReopenHint: "The services run, but everybody sees the maintenance page.",
+        "Die Dienste laufen, aber alle sehen die Wartungsseite.";
     CheckAgain: "Check again", "Erneut prüfen";
     CompareAgain: "Compare the security code", "Sicherheitscode vergleichen";
     OtherServers: "Other servers", "Weitere Server";
