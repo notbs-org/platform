@@ -44,7 +44,7 @@ jobs:
           python3 -I .github/scripts/release_notes.py "$RUNNER_TEMP/old.lock" images.lock > "$RUNNER_TEMP/changes"
           { printf 'Release %s\n\n' "$name"; cat "$RUNNER_TEMP/changes"; } > "$RUNNER_TEMP/message"
           printf 'name=%s\n' "$name" >> "$GITHUB_OUTPUT"
-      - name: Tag and publish the release
+      - name: Tag the release
         if: steps.name.outputs.name
         env:
           NAME: ${{ steps.name.outputs.name }}
@@ -53,8 +53,17 @@ jobs:
           tag=$(gh api "repos/$GITHUB_REPOSITORY/git/tags" -f tag="$NAME" -f type=commit \
             -f object="$GITHUB_SHA" -F message=@"$RUNNER_TEMP/message" --jq .sha)
           gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$NAME" -f sha="$tag" > /dev/null
+      - name: Publish the newest release that has a tag but no page yet
+        run: |
+          set -euo pipefail
+          git fetch --quiet --tags origin
+          name=$(git describe --tags --abbrev=0 --match "$PATTERN" "$GITHUB_SHA")
+          if gh release view "$name" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "$name is published"; exit 0
+          fi
           # The tag groups the changes by service for nabsctl; people read each one once.
-          sed -E 's/^- [a-z0-9-]+: /- /' "$RUNNER_TEMP/changes" | awk 'NF && !seen[$0]++' > "$RUNNER_TEMP/notes"
+          git tag --list "$name" --format='%(contents:body)' \
+            | sed -E 's/^- [a-z0-9-]+: /- /' | awk 'NF && !seen[$0]++' > "$RUNNER_TEMP/notes"
           if ! test -s "$RUNNER_TEMP/notes"; then echo '- No user-visible changes.' > "$RUNNER_TEMP/notes"; fi
-          gh release create "$NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Release $NAME" \
+          gh release create "$name" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Release $name" \
             --notes-file "$RUNNER_TEMP/notes"
