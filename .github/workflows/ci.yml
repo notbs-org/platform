@@ -27,7 +27,7 @@ jobs:
         run: |
           test "$(git rev-parse HEAD^1)" = "$BASE"
           git diff --name-only --no-renames "$BASE" HEAD -- .github/workflows/ci.yml compose.yaml \
-            compose.build.yaml images.lock infrastructure/local-services/ infrastructure/proxy/ \
+            compose.build.yaml compose.s3.yaml images.lock infrastructure/local-services/ infrastructure/proxy/ \
             infrastructure/identity/ infrastructure/keycloak/ infrastructure/compose/init-databases.sh \
             infrastructure/compose/start-mongo.sh infrastructure/compose/init-replica-set.sh \
             infrastructure/compose/article-nats.conf crates/nabsctl/src/stack.rs crates/nabsctl/src/stack/ \

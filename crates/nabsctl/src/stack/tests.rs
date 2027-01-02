@@ -455,7 +455,7 @@ fn custom_port_is_part_of_every_origin() {
         host: Some("nabs.example.com".to_owned()),
         port: Some(8443),
         listen: Some("0.0.0.0".parse().unwrap()),
-        admin_password: None,
+        ..InitOptions::default()
     };
     assert_eq!(
         init(&root, &options).unwrap().url,
@@ -783,4 +783,99 @@ fn the_condition_follows_the_containers() {
     ));
     assert_eq!(degraded.condition, Condition::Degraded);
     assert_eq!(degraded.failed, ["keycloak", "nats", "sales"]);
+}
+
+const S3_FILE: &str = r#"{"endpoint": "https://s3.example.com", "region": "eu-central-1",
+    "documents_bucket": "nabs-documents", "images_bucket": "nabs-images",
+    "access_key_id": "synthetic-id", "secret_access_key": "synthetic/secret+value="}"#;
+
+fn s3_file(parent: &Path, text: &str) -> Result<ExternalS3, StackError> {
+    let path = parent.join("s3.json");
+    fs::write(&path, text).unwrap();
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+    ExternalS3::read(&path)
+}
+
+#[test]
+fn an_own_s3_store_replaces_the_built_in_one_only_when_chosen_at_creation() {
+    use crate::config::{Channel, Profile};
+    let platform = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let own = |root: &Path| {
+        let stack = Stack::open(root, &platform).unwrap();
+        let command = stack.compose(&stack.selection().unwrap());
+        command
+            .get_args()
+            .any(|argument| Path::new(argument).ends_with("compose.s3.yaml"))
+    };
+    let (parent, first) = root();
+    DeploymentConfig::init(&first, Profile::Production, Channel::Stable, false, false).unwrap();
+    let options = |text: &str| InitOptions {
+        s3: Some(s3_file(parent.path(), text).unwrap()),
+        ..InitOptions::default()
+    };
+    init(&first, &options(S3_FILE)).unwrap();
+    let dir = first.join(STATE);
+    let env = fs::read_to_string(dir.join("compose.env")).unwrap();
+    for line in [
+        "NABS_S3_ENDPOINT=https://s3.example.com",
+        "NABS_S3_REGION=eu-central-1",
+        "NABS_S3_DOCUMENTS_BUCKET=nabs-documents",
+        "NABS_S3_IMAGES_BUCKET=nabs-images",
+        "DOCUMENTS_S3_KEY_ID=synthetic-id",
+        "ARTICLE_IMAGES_S3_KEY_ID=synthetic-id",
+    ] {
+        assert!(env.lines().any(|found| found == line), "{line}");
+    }
+    assert!(!env.contains("synthetic/secret"));
+    for name in ["documents-s3-key", "article-images-s3-key"] {
+        let secret = fs::read_to_string(dir.join("secrets").join(name)).unwrap();
+        assert_eq!(secret, "synthetic/secret+value=");
+    }
+    assert!(own(&first));
+
+    // Running init again changes nothing; another store is refused.
+    for same in [InitOptions::default(), options(S3_FILE)] {
+        assert_eq!(init(&first, &same).unwrap().action, "unchanged");
+    }
+    let other = options(&S3_FILE.replace("nabs-images", "other-images"));
+    assert!(matches!(init(&first, &other), Err(StackError::Refused(_))));
+
+    let (_parent, second) = root();
+    DeploymentConfig::init(&second, Profile::Production, Channel::Stable, false, false).unwrap();
+    init(&second, &InitOptions::default()).unwrap();
+    assert!(!own(&second));
+    assert!(matches!(
+        init(&second, &options(S3_FILE)),
+        Err(StackError::Refused(_))
+    ));
+}
+
+#[test]
+fn a_wrong_s3_file_is_named_without_its_secret() {
+    let (parent, _) = root();
+    for (right, wrong) in [
+        ("https://s3.example.com", "s3.example.com"),
+        ("https://s3.example.com", "https://s3.example.com/bucket"),
+        ("eu-central-1", ""),
+        ("nabs-images", "Images"),
+        ("nabs-images", "nabs-documents"),
+        ("synthetic-id", "id\\nNABS_PORT=1"),
+        ("synthetic/secret+value=", " "),
+        ("\"region\"", "\"zone\""),
+        ("}", ""),
+    ] {
+        let Err(error) = s3_file(parent.path(), &S3_FILE.replace(right, wrong)) else {
+            panic!("{wrong:?} was accepted");
+        };
+        let message = error.to_string();
+        assert!(message.starts_with("S3 file "), "{message}");
+        assert!(!message.contains("synthetic"), "{message}");
+    }
+    let path = parent.path().join("s3.json");
+    fs::write(&path, S3_FILE).unwrap();
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+    assert!(matches!(
+        ExternalS3::read(&path),
+        Err(StackError::Refused(_))
+    ));
 }

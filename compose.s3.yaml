@@ -1,0 +1,26 @@
+# Documents and article images on an S3 store of the operator instead of the built-in Garage.
+# nabsctl adds this file when the installation was created with `nabsctl init --s3 FILE`.
+services:
+  # Not started: no command selects this profile.
+  object-storage:
+    profiles: [built-in-s3]
+  object-storage-init:
+    profiles: [built-in-s3]
+  master-data:
+    environment:
+      MASTER_DATA_IMAGE_STORAGE_ENDPOINT: ${NABS_S3_ENDPOINT:?Run nabsctl init --s3}
+      MASTER_DATA_IMAGE_STORAGE_REGION: ${NABS_S3_REGION:?Run nabsctl init --s3}
+      MASTER_DATA_IMAGE_STORAGE_BUCKET: ${NABS_S3_IMAGES_BUCKET:?Run nabsctl init --s3}
+    depends_on:
+      object-storage-init:
+        condition: service_completed_successfully
+        required: false
+  documents:
+    environment:
+      DOCUMENTS_STORAGE_ENDPOINT: ${NABS_S3_ENDPOINT:?Run nabsctl init --s3}
+      DOCUMENTS_STORAGE_REGION: ${NABS_S3_REGION:?Run nabsctl init --s3}
+      DOCUMENTS_STORAGE_BUCKET: ${NABS_S3_DOCUMENTS_BUCKET:?Run nabsctl init --s3}
+    depends_on:
+      object-storage-init:
+        condition: service_completed_successfully
+        required: false

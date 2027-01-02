@@ -238,6 +238,7 @@ pub fn run(
         port: Some(settings.port),
         listen: None,
         admin_password,
+        s3: None,
     };
     let report = super::init(root, &options).map_err(|error| match error {
         StackError::Conflict(url) => StackError::Refused(format!(

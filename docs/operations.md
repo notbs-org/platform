@@ -203,6 +203,33 @@ Supplier e-invoices attached to mail received in an `invoices_in` or `general` m
 For development only, `nabsctl up --build-from ../core --ui-from ../ui`
 builds local images from sibling checkouts with `compose.build.yaml`.
 
+## Your own S3 store
+
+Documents and article images lie in the built-in store (Garage, volume `object-data`). It keeps
+one copy on the disk of this host, without replication: it can grow as long as the disk has room,
+and only a backup protects it when the disk fails. That is enough for an installation on one host.
+
+To keep them on an S3 store of your own instead, create two buckets and a key that may read, write
+and delete objects in both, write them to a file only you can read (`chmod 600`)
+
+```json
+{"endpoint": "https://s3.example.com", "region": "eu-central-1",
+ "documents_bucket": "nabs-documents", "images_bucket": "nabs-images",
+ "access_key_id": "…", "secret_access_key": "…"}
+```
+
+and create the installation with `nabsctl init --s3 FILE`. `init` copies the values to `stack/`, so
+delete the file afterwards. The built-in store then does not run. Buckets are addressed as
+`https://s3.example.com/BUCKET`, and an `https://` store needs a certificate of a public authority.
+
+- The store is chosen once: an existing installation cannot switch, since nothing copies its
+  documents. [Coolify and Portainer](deploy.md) use the built-in store.
+- `backup create` does not contain the buckets; protect them with your store's own means, such as
+  versions. A restored installation uses the same buckets, so never run it next to the old one.
+- `down --volumes` and `reset` leave the buckets as they are.
+- For a new key, change `DOCUMENTS_S3_KEY_ID` and `ARTICLE_IMAGES_S3_KEY_ID` in `compose.env` and the
+  files `documents-s3-key` and `article-images-s3-key` in `secrets/`, then run `nabsctl up`.
+
 ## Update, backup and restore
 
 `images.lock` is the release: a new platform checkout (`git pull`) brings new
@@ -217,7 +244,7 @@ health. It reports the new settings and the changed images. Back up and verify t
 `nabsctl backup create` stops the stack for the time of the copy, writes
 `.nabs/backups/TIMESTAMP/` (`0700`) and starts the stack again. The bundle holds
 `stack.tar` (settings, secrets, certificates), one archive per volume (business and sign-in databases,
-event streams, object storage, identity keys, managed grants and the Registry ledger), the `images.lock` it ran and
+event streams, the built-in object storage, identity keys, managed grants and the Registry ledger), the `images.lock` it ran and
 `backup.json` with the SHA-256 of every file. Copy the directory off the host.
 `nabsctl backup verify DIR` checks the files against `backup.json` without Docker.
 
@@ -343,7 +370,7 @@ Errors go to stderr as text or, with `--output json`, as `{code, message}`; chec
 | `version`, `doctor` | CLI version; check config, the Docker and Compose versions and `/var/run/docker.sock`. |
 | `doctor --new-installation [--port PORT]` | Before installing: is this host ready, and which installations does it have? Exit code 9 if something is missing. |
 | `release fetch`, `release check`, `release install` | Put the newest release into a new `--platform-dir`; look for a newer one; update to it with backup and rollback, as the admin panel does. |
-| `init [--host NAME] [--port PORT] [--listen ADDR] [--disposable] [--dry-run]` | Create `deployment.json` (deployment ID) and the stack secrets in `stack/`. |
+| `init [--host NAME] [--port PORT] [--listen ADDR] [--s3 FILE] [--disposable] [--dry-run]` | Create `deployment.json` (deployment ID) and the stack secrets in `stack/`. |
 | `up [--profile …] [--build-from DIR --ui-from DIR] [--wait-timeout 600]`, `down [--volumes]`, `compose -- ARGS` | Run the self-hosted stack (see above). |
 | `start [--wait-timeout 600]` | Start a stopped stack as the last `up` left it. |
 | `update [--wait-timeout 600]` | Bring the installation to this platform checkout. |

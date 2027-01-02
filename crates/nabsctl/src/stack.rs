@@ -25,10 +25,12 @@ mod demo;
 pub mod deploy;
 mod generate;
 pub mod maintenance;
+mod s3;
 
 pub use access::AccessCommand;
 pub use demo::{Applied, DemoReport, demo_data};
 pub use generate::ExpiringCertificate;
+pub use s3::ExternalS3;
 
 /// The demo's second company (the English machine builder), next to the installation's own in
 /// the same tenant. It sorts after every generated organization (see `Company::generate`), so
@@ -190,6 +192,8 @@ pub struct InitOptions {
     pub listen: Option<IpAddr>,
     /// The first-login password of `admin` (temporary); generated when `None`.
     pub admin_password: Option<String>,
+    /// The operator's S3 store for documents and article images; the built-in one when `None`.
+    pub s3: Option<ExternalS3>,
 }
 
 #[derive(Serialize)]
@@ -278,6 +282,7 @@ pub fn init(root: &Path, options: &InitOptions) -> Result<InitReport, StackError
         &install,
         &dir,
         options.admin_password.as_deref(),
+        options.s3.as_ref(),
     )?;
     match fs::rename(pending.path(), &dir) {
         Ok(()) => {
@@ -308,6 +313,13 @@ fn unchanged(
             .is_some_and(|listen| listen != existing.listen);
     if differs {
         return Err(StackError::Conflict(origin(&existing.host, existing.port)));
+    }
+    if let Some(s3) = &options.s3
+        && !s3.chosen(&fs::read_to_string(dir.join("compose.env"))?)
+    {
+        return Err(StackError::Refused(
+            "the store for documents and article images is chosen when the installation is created and cannot change".to_owned(),
+        ));
     }
     Ok(report("unchanged", dir, &existing))
 }
@@ -661,7 +673,12 @@ impl Stack {
         let install = read_install(&dir)?.ok_or(StackError::NotInitialized)?;
         read_private(&dir.join("compose.env"), 16 * 1024)?.ok_or(StackError::UnsafeState)?;
         let platform = absolute(platform)?;
-        for name in ["compose.yaml", "compose.build.yaml", "images.lock"] {
+        for name in [
+            "compose.yaml",
+            "compose.build.yaml",
+            "compose.s3.yaml",
+            "images.lock",
+        ] {
             if !platform.join(name).is_file() {
                 return Err(StackError::MissingPlatformFile(name));
             }
@@ -800,6 +817,12 @@ impl Stack {
             .arg(&self.project)
             .arg("--file")
             .arg(self.platform.join("compose.yaml"));
+        let (env, provider) = self.model_provider();
+        if env_value(&env, s3::ENDPOINT).is_some() {
+            command
+                .arg("--file")
+                .arg(self.platform.join("compose.s3.yaml"));
+        }
         if selection.build {
             command
                 .arg("--file")
@@ -829,7 +852,6 @@ impl Stack {
         if let Some(limit) = generate::model_budget_eur(&self.dir) {
             command.env(generate::BUDGET, limit);
         }
-        let (env, provider) = self.model_provider();
         for (name, path) in model_features(&env, provider.as_deref()) {
             command.env(name, path);
         }

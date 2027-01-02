@@ -5,7 +5,9 @@ use nabsctl::backup::{self, BackupError};
 use nabsctl::config::{Channel, ConfigError, DeploymentConfig, InitAction, Profile};
 use nabsctl::docker::{self, ProbeError};
 use nabsctl::stack::maintenance;
-use nabsctl::stack::{self, AccessCommand, InitOptions, StackError, StackProfile, UpOptions};
+use nabsctl::stack::{
+    self, AccessCommand, ExternalS3, InitOptions, StackError, StackProfile, UpOptions,
+};
 use serde::Serialize;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -57,6 +59,11 @@ enum Command {
         /// when the deployment is created; it cannot be added later.
         #[arg(long)]
         disposable: bool,
+        /// JSON file (chmod 600) with your own S3 store for documents and article images; see
+        /// docs/operations.md. Accepted only when the deployment is created [default: the
+        /// built-in store].
+        #[arg(long, value_name = "FILE")]
+        s3: Option<PathBuf>,
     },
     /// Start the stack (core plus selected profiles) and wait until it is healthy.
     Up {
@@ -733,10 +740,12 @@ fn run(
             port,
             listen,
             disposable,
+            s3,
         } => {
             if host.as_deref().is_some_and(|host| !stack::valid_host(host)) {
                 return Err(StackError::InvalidHost.into());
             }
+            let s3 = s3.as_deref().map(ExternalS3::read).transpose()?;
             let result = DeploymentConfig::init(
                 root,
                 Profile::Production,
@@ -778,6 +787,7 @@ fn run(
                     port,
                     listen,
                     admin_password: None,
+                    s3,
                 },
             )?;
             json["stack"] = serde_json::to_value(&stack).map_err(|_| StackError::Encode)?;
