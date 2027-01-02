@@ -3,7 +3,7 @@ pull requests merged between the commits two images.lock files pin.
 
 Usage: release_notes.py OLD_LOCK NEW_LOCK  (OLD_LOCK may be an empty file)
 Lines: `- GROUP: TEXT`, GROUP a backend service (from services/NAME/ paths), `backend`
-for other backend changes, or `ui`. nabsctl reads them from the release tag.
+for changes in several or outside of them, or `ui`. nabsctl reads them from the release tag.
 """
 
 import json
@@ -40,12 +40,12 @@ def commit(lock, pattern):
     return found[0] if len(found) == 1 else None
 
 
-def groups(repo, number):
+def group(repo, number):
     if repo == "ui":
-        return ["ui"]
+        return "ui"
     files = api(f"repos/{ORG}/{repo}/pulls/{number}/files")
     names = sorted({m.group(1) for f in files if (m := SERVICE.match(f["filename"]))})
-    return names or ["backend"]
+    return names[0] if len(names) == 1 else "backend"
 
 
 def changes(repo, old, new):
@@ -60,8 +60,7 @@ def changes(repo, old, new):
         number = match.group(1) or match.group(2)
         body = api(f"repos/{ORG}/{repo}/pulls/{number}").get("body") or ""
         for text in CHANGELOG.findall(body):
-            text = " ".join(text.split())
-            lines += [f"- {group}: {text}" for group in groups(repo, number)]
+            lines.append(f"- {group(repo, number)}: {' '.join(text.split())}")
     return lines
 
 
